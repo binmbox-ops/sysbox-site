@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sysbox — VM-like containers without the VMs</title>
+  <meta name="description" content="Sysbox is a container runtime that lets you run systemd, Docker, and Kubernetes inside a container — no privileged mode, no VMs. This fork takes Sysbox beyond Ubuntu: Alpine, Flatcar, and Talos support.">
+  <meta property="og:title" content="Sysbox — VM-like containers without the VMs">
+  <meta property="og:description" content="Run systemd, Docker, and Kubernetes inside a container — no privileged mode, no VMs. Native package for Alpine, a system extension for Flatcar, and Talos support on the way.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sysbox.gobin.su/">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <span class="logo">sysbox</span>
+    <nav>
+      <a href="#platforms">Platforms</a>
+      <a href="#whats-new">What's new</a>
+      <a href="#how-to-test">How to test</a>
+      <a href="https://github.com/binmbox-ops/sysbox">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1. Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1>VM-like containers.<br>Without the VMs.</h1>
+      <p class="subheadline">Sysbox is a container runtime that lets you run systemd, Docker, and Kubernetes inside a container — no privileged mode, no VMs, and no extra kernel modules on modern kernels. This fork takes Sysbox beyond Ubuntu: a native package for Alpine, a system extension for Flatcar, and Talos support on the way.</p>
+      <div class="hero-buttons">
+        <a class="btn btn-primary" href="https://github.com/binmbox-ops/sysbox/releases/tag/v0.7.5">Get v0.7.5</a>
+        <a class="btn btn-secondary" href="https://github.com/binmbox-ops/sysbox">View on GitHub</a>
+      </div>
+      <p class="one-liner">Open source · Linux amd64 · Works with Docker, containerd, and Kubernetes</p>
+    </div>
+  </section>
+
+  <!-- 2. Why a fork -->
+  <section class="section">
+    <div class="container">
+      <h2>Not just Ubuntu anymore.</h2>
+      <p class="section-lead">Upstream Sysbox ships a <code>.deb</code> for Ubuntu/Debian; Flatcar support lives behind the Enterprise Edition. This fork makes the Community Edition a first-class citizen on the platforms immutable and minimal Linux users actually run:</p>
+      <ul class="feature-list">
+        <li><strong>Alpine Linux</strong> — a real <code>.apk</code> package with static binaries and an OpenRC service.</li>
+        <li><strong>Flatcar Container Linux</strong> — a systemd system extension (sysext) you drop into <code>/etc/extensions/</code>.</li>
+        <li><strong>Talos Linux</strong> — a Talos system extension, in development for v0.8.0.</li>
+        <li><strong>Security</strong> — runc CVE backports (CVE-2021-43784, CVE-2022-29162, CVE-2024-45310, CVE-2026-41579), CI security scans (CodeQL, gosec, govulncheck, Trivy), and dependency updates.</li>
+      </ul>
+      <p class="section-lead">Every release is built and checksummed in CI: <code>SHA256SUMS.txt</code> ships with each release.</p>
+    </div>
+  </section>
+
+  <!-- 3. Supported platforms -->
+  <section class="section section-alt" id="platforms">
+    <div class="container">
+      <h2>Pick your distro.</h2>
+      <div class="card-grid">
+        <article class="card">
+          <div class="card-head"><h3>Ubuntu / Debian</h3><span class="badge">amd64</span></div>
+          <p class="card-package"><code>sysbox-ce_0.7.5.linux_amd64.deb</code></p>
+          <p class="card-desc">deb, jammy baseline, systemd</p>
+          <p class="status status-ok">Available</p>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Alpine Linux 3.25</h3><span class="badge">amd64</span></div>
+          <p class="card-package"><code>sysbox-0.7.5-r0.apk</code></p>
+          <p class="card-desc">static binaries, OpenRC</p>
+          <p class="status status-ok">Available</p>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Flatcar Container Linux</h3><span class="badge">amd64</span></div>
+          <p class="card-package"><code>sysbox-0.7.5-sysext.raw</code></p>
+          <p class="card-desc">system extension</p>
+          <p class="status status-ok">Available</p>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Talos Linux</h3><span class="badge">amd64</span></div>
+          <p class="card-package">Talos system extension</p>
+          <p class="card-desc">&nbsp;</p>
+          <p class="status status-soon">In development (v0.8.0)</p>
+        </article>
+        <article class="card">
+          <div class="card-head"><h3>Anywhere else</h3><span class="badge">amd64</span></div>
+          <p class="card-package"><code>sysbox-runc</code>, <code>sysbox-mgr</code>, <code>sysbox-fs</code>, <code>recvtty</code> binaries</p>
+          <p class="card-desc">static binaries</p>
+          <p class="status status-diy">Advanced (DIY)</p>
+        </article>
+      </div>
+      <p class="grid-note">All artifacts are linux/amd64. arm64 is not published for the fork yet.</p>
+    </div>
+  </section>
+
+  <!-- 4. What's new -->
+  <section class="section" id="whats-new">
+    <div class="container">
+      <h2>Six fixes you can test today.</h2>
+      <ol class="changelog">
+        <li>
+          <strong>Nested user namespaces mount correctly.</strong>
+          <p>Remounts and mounts (tmpfs, bwrap, rootless engines) from processes inside nested user namespaces work again instead of failing with EINVAL. Mounting a fresh procfs inside a nested userns is still blocked by the kernel (EPERM) — a kernel limitation, not a Sysbox error.</p>
+        </li>
+        <li>
+          <strong><code>/sys/class/net</code> shows the container's network.</strong>
+          <p>Inside a container you now see the container's interfaces, not the host's.</p>
+        </li>
+        <li>
+          <strong>Docker 28+ embedded DNS works.</strong>
+          <p>The <code>127.0.0.11</code> DNS aliasing that Docker 28 broke is restored for Docker 28+ on user-defined networks (resolv.conf switched to the gateway, route_localnet enabled in the container netns).</p>
+        </li>
+        <li>
+          <strong>No more flaky <code>fusermount3</code> errors.</strong>
+          <p>Creating containers concurrently no longer triggers spurious <code>waitid</code>/<code>ECHILD</code> failures.</p>
+        </li>
+        <li>
+          <strong>Startup no longer hangs.</strong>
+          <p><code>sysbox-fs</code> startup can no longer hang in the shm sysctl namespacing check — container creation no longer stalls.</p>
+        </li>
+        <li>
+          <strong>RKE2 and k3s (containerd 2.x) get the runtime registered.</strong>
+          <p><code>sysbox-deploy-k8s</code> now writes the <code>sysbox-runc</code> runtime into containerd config v3 (containerd 2.x); on RKE2/k3s it also appends the runtime to <code>config.toml.tmpl</code> where one exists. Known limitation: on k3s v1.37, which uses <code>config-v3.toml.tmpl</code>, the registration does not persist across restarts yet — fix in progress.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 5. How to test -->
+  <section class="section section-alt" id="how-to-test">
+    <div class="container">
+      <h2>Try it in five minutes.</h2>
+      <p class="section-lead">All packages are attached to the <a href="https://github.com/binmbox-ops/sysbox/releases/tag/v0.7.5">v0.7.5 release</a>. Verify checksums against <code>SHA256SUMS.txt</code> before installing.</p>
+
+      <article class="install-block">
+        <h3>Ubuntu / Debian (deb)</h3>
+        <pre><code>wget https://github.com/binmbox-ops/sysbox/releases/download/v0.7.5/sysbox-ce_0.7.5.linux_amd64.deb
+sha256sum sysbox-ce_0.7.5.linux_amd64.deb   # compare with SHA256SUMS.txt
+sudo apt-get install jq
+sudo apt-get install ./sysbox-ce_0.7.5.linux_amd64.deb
+systemctl status sysbox -n20
+
+# smoke test (needs a systemd-based image; plain ubuntu:24.04 has no systemd as PID 1)
+docker run --runtime=sysbox-runc --rm -it nestybox/ubuntu-noble-systemd
+# inside the container:
+#   systemctl status   # systemd runs inside, no privileged flag needed
+# on nftables-only kernels use the -nft variant of the systemd image</code></pre>
+      </article>
+
+      <article class="install-block">
+        <h3>Alpine Linux 3.25 (apk)</h3>
+        <pre><code>wget https://github.com/binmbox-ops/sysbox/releases/download/v0.7.5/sysbox-0.7.5-r0.apk
+sha256sum sysbox-0.7.5-r0.apk   # compare with SHA256SUMS.txt
+apk add --allow-untrusted ./sysbox-0.7.5-r0.apk
+rc-update add sysbox default
+rc-service sysbox start
+
+# register the runtime with Docker
+mkdir -p /etc/docker
+cat &gt; /etc/docker/daemon.json &lt;&lt;'EOF'
+{
+  "runtimes": {
+    "sysbox-runc": { "path": "/usr/bin/sysbox-runc" }
+  }
+}
+EOF
+rc-service docker restart
+
+# smoke test
+docker info | grep -A2 Runtimes
+docker run --runtime=sysbox-runc --rm alpine:latest echo OK</code></pre>
+        <p class="fine-print">On kernels without legacy ip_tables (nftables-only, e.g. <code>linux-virt</code>), run the inner Docker with the iptables-nft backend.</p>
+        <p class="fine-print">On fresh Alpine VMs the fuse module may not be loaded and <code>sysbox-fs</code> won't start; if containers can't be created: <code>modprobe fuse &amp;&amp; echo fuse &gt; /etc/modules</code> (manual workaround until the next package fix).</p>
+      </article>
+
+      <article class="install-block">
+        <h3>Flatcar Container Linux (sysext)</h3>
+        <pre><code># copy the image to the extensions directory, then reboot
+# (standard Flatcar sysext mechanism; this fork's documented path is Ignition/terraform)
+sudo cp sysbox-0.7.5-sysext.raw /etc/extensions/sysbox.raw
+sudo reboot
+
+# after reboot the sysbox units are active; register the runtime with Docker
+# (on Flatcar /usr is read-only; the sysext provides binaries under /opt/bin)
+sudo mkdir -p /etc/docker
+sudo tee /etc/docker/daemon.json &lt;&lt;'EOF'
+{
+  "runtimes": {
+    "sysbox-runc": { "path": "/opt/bin/sysbox-runc" }
+  }
+}
+EOF
+systemctl restart docker
+
+# smoke test
+docker run --runtime=sysbox-runc --rm alpine:latest echo OK</code></pre>
+      </article>
+
+      <article class="install-block">
+        <h3>Static binaries (advanced, DIY)</h3>
+        <pre><code># place the static binaries in /usr/bin
+sudo install -m 0755 sysbox-runc sysbox-mgr sysbox-fs recvtty /usr/bin/</code></pre>
+        <p class="fine-print">No official install guide for raw binaries: the systemd units live in the repo (<code>sysbox-pkgr/systemd/</code>) — enable the sysbox service and register the runtime with your engine yourself.</p>
+      </article>
+
+      <article class="install-block">
+        <h3>Kubernetes (RKE2 / k3s)</h3>
+        <p>Use the <code>sysbox-deploy-k8s</code> daemonset (<a href="https://github.com/binmbox-ops/sysbox/blob/release-0.7.5/docs/user-guide/install-k8s.md">docs</a>). In v0.7.5 the installer registers <code>sysbox-runc</code> in containerd config <strong>v3</strong> and waits for the kubelet runtime handler. Template persistence on RKE2/k3s: <code>config.toml.tmpl</code>; on k3s v1.37 (<code>config-v3.toml.tmpl</code>) persistence does not work yet — fix in progress.</p>
+      </article>
+
+      <article class="install-block">
+        <h3>Talos Linux (coming in v0.8.0)</h3>
+        <p>A Talos system extension is in development: CI already builds boot assets and a ready <code>qcow2</code> image for Talos v1.15.0 (with the sysbox extension baked in). Direct <code>sysbox-runc</code> runs work; the CRI path on Talos v1.15 (sandboxd, nested PID namespace) is still a work in progress. Not released yet — watch the repo for v0.8.0.</p>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p><strong>Sysbox fork</strong> — maintained by binmbox-ops. Community Edition.</p>
+    <p class="footer-links">
+      <a href="https://github.com/binmbox-ops/sysbox">GitHub repository</a> ·
+      <a href="https://github.com/binmbox-ops/sysbox/releases">Releases</a> ·
+      <a href="https://github.com/nestybox/sysbox">Upstream (nestybox/sysbox)</a> ·
+      <a href="https://github.com/binmbox-ops/sysbox/blob/release-0.7.5/docs/user-guide/install-k8s.md">sysbox-deploy-k8s docs</a>
+    </p>
+    <p class="trademark">Sysbox is a trademark of its respective owners; this is an independent community fork.</p>
+  </div>
+</footer>
+
+</body>
+</html>
