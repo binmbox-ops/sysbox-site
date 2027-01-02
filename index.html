@@ -33,7 +33,7 @@
       <h1>VM-like containers.<br>Without the VMs.</h1>
       <p class="subheadline">Sysbox is a container runtime that lets you run systemd, Docker, and Kubernetes inside a container — no privileged mode, no VMs, and no extra kernel modules on modern kernels. This fork takes Sysbox beyond Ubuntu: a native package for Alpine, a system extension for Flatcar, and Talos support on the way.</p>
       <div class="hero-buttons">
-        <a class="btn btn-primary" href="https://github.com/binmbox-ops/sysbox/releases/tag/v0.7.5">Get v0.7.5</a>
+        <a class="btn btn-primary" href="https://github.com/binmbox-ops/sysbox/releases/tag/v0.7.6">Get v0.7.6</a>
         <a class="btn btn-secondary" href="https://github.com/binmbox-ops/sysbox">View on GitHub</a>
       </div>
       <p class="one-liner">Open source · Linux amd64 · Works with Docker, containerd, and Kubernetes</p>
@@ -62,19 +62,19 @@
       <div class="card-grid">
         <a class="card" href="#test-ubuntu">
           <div class="card-head"><h3>Ubuntu / Debian</h3><span class="badge">amd64</span></div>
-          <p class="card-package"><code>sysbox-ce_0.7.5.linux_amd64.deb</code></p>
+          <p class="card-package"><code>sysbox-ce_0.7.6.linux_amd64.deb</code></p>
           <p class="card-desc">deb, jammy baseline, systemd</p>
           <p class="status status-ok">Available</p>
         </a>
         <a class="card" href="#test-alpine">
           <div class="card-head"><h3>Alpine Linux 3.25</h3><span class="badge">amd64</span></div>
-          <p class="card-package"><code>sysbox-0.7.5-r0.apk</code></p>
+          <p class="card-package"><code>sysbox-0.7.6-r0.apk</code></p>
           <p class="card-desc">static binaries, OpenRC</p>
           <p class="status status-ok">Available</p>
         </a>
         <a class="card" href="#test-flatcar">
           <div class="card-head"><h3>Flatcar Container Linux</h3><span class="badge">amd64</span></div>
-          <p class="card-package"><code>sysbox-0.7.5-sysext.raw</code></p>
+          <p class="card-package"><code>sysbox-0.7.6-sysext.raw</code></p>
           <p class="card-desc">system extension</p>
           <p class="status status-ok">Available</p>
         </a>
@@ -98,31 +98,32 @@
   <!-- 4. What's new -->
   <section class="section" id="whats-new">
     <div class="container">
-      <h2>Six fixes you can test today.</h2>
+      <h2>What's new in v0.7.6.</h2>
+      <p class="section-lead">v0.7.5 was withdrawn because the published build was missing the announced read-only DNS fix (it ships below); v0.7.6 is the current stable release. It carries the remaining 0.7.5 fixes (nested user-namespace mounts, the container's own <code>/sys/class/net</code>, the <code>fusermount3</code> race, the <code>sysbox-fs</code> startup hang) plus everything below.</p>
       <ol class="changelog">
         <li>
-          <strong>Nested user namespaces mount correctly.</strong>
-          <p>Remounts and mounts (tmpfs, bwrap, rootless engines) from processes inside nested user namespaces work again instead of failing with EINVAL. Mounting a fresh procfs inside a nested userns is still blocked by the kernel (EPERM) — a kernel limitation, not a Sysbox error.</p>
+          <strong>Your own sysbox-deploy-k8s image.</strong>
+          <p>The Kubernetes installer now runs from <code>ghcr.io/binmbox-ops/sysbox-deploy-k8s</code> (tags <code>v0.7.6-0</code> and <code>latest</code>): published publicly, with an SBOM and provenance attestation, and scanned with Trivy. The manifests (<a href="https://github.com/binmbox-ops/sysbox/tree/release-0.7.6/sysbox-k8s-manifests">github.com/binmbox-ops/sysbox/tree/release-0.7.6/sysbox-k8s-manifests</a>) pin this image.</p>
         </li>
         <li>
-          <strong><code>/sys/class/net</code> shows the container's network.</strong>
-          <p>Inside a container you now see the container's interfaces, not the host's.</p>
+          <strong><code>hostUsers: false</code> documented as required</strong> for pods using the <code>sysbox-runc</code> runtime on containerd v2.x (Kubernetes v1.30+, containerd v2.0.5+; CRI-O clusters use the <code>io.kubernetes.cri-o.userns-mode</code> annotation instead).
+          <p>The user docs were audited against the code and gained an EPERM troubleshooting section for the containerd 2.x sysctl injection that makes Sysbox sandboxes fail with EPERM on unprivileged ports/ICMP.</p>
         </li>
         <li>
-          <strong>Docker 28+ embedded DNS works.</strong>
-          <p>The <code>127.0.0.11</code> DNS aliasing that Docker 28 broke is restored for Docker 28+ on user-defined networks (resolv.conf switched to the gateway, route_localnet enabled in the container netns).</p>
+          <strong>Runtime registration persists on k3s v1.37 and RKE2 1.33+.</strong>
+          <p>The installer now patches the containerd config template the service actually applies (<code>config-v3.toml.tmpl</code> on those hosts) instead of the ignored <code>config.toml.tmpl</code> when both templates are present, so the registration survives restarts when the applicable template exists — the installer patches the template it finds but never creates it; without it the registration is ephemeral and the installer logs a warning. Kubernetes v1.36/v1.37 are accepted (supported range: v1.32–v1.37).</p>
         </li>
         <li>
-          <strong>No more flaky <code>fusermount3</code> errors.</strong>
-          <p>Creating containers concurrently no longer triggers spurious <code>waitid</code>/<code>ECHILD</code> failures.</p>
+          <strong>Docker 28+ embedded DNS, hardened.</strong>
+          <p>The <code>127.0.0.11</code> aliasing now also works when <code>resolv.conf</code> is a read-only bind mount or the system container runs <code>--read-only</code>.</p>
         </li>
         <li>
-          <strong>Startup no longer hangs.</strong>
-          <p><code>sysbox-fs</code> startup can no longer hang in the shm sysctl namespacing check — container creation no longer stalls.</p>
+          <strong>Nested user-namespace detection closed its last holes.</strong>
+          <p>Containers whose init process unshares its own nested user/mount namespace (e.g. an <code>unshare -Urm</code> entrypoint) are detected correctly, and a dying nsenter agent no longer fails mount requests with EINVAL.</p>
         </li>
         <li>
-          <strong>RKE2 and k3s (containerd 2.x) get the runtime registered.</strong>
-          <p><code>sysbox-deploy-k8s</code> now writes the <code>sysbox-runc</code> runtime into containerd config v3 (containerd 2.x); on RKE2/k3s it also appends the runtime to <code>config.toml.tmpl</code> where one exists. Known limitation: on k3s v1.37, which uses <code>config-v3.toml.tmpl</code>, the registration does not persist across restarts yet — fix in progress.</p>
+          <strong>Packages now match the release binaries.</strong>
+          <p>The <code>.deb</code> ships byte-identical copies of the released <code>sysbox-runc</code>/<code>sysbox-mgr</code>/<code>sysbox-fs</code> assets with the correct commit stamp; the Alpine package loads <code>tun</code>, <code>configfs</code> and <code>fuse</code> via <code>/etc/modules-load.d/sysbox.conf</code> — the manual <code>modprobe fuse</code> workaround is gone.</p>
         </li>
       </ol>
     </div>
@@ -132,14 +133,14 @@
   <section class="section section-alt" id="how-to-test">
     <div class="container">
       <h2>Try it in five minutes.</h2>
-      <p class="section-lead">All packages are attached to the <a href="https://github.com/binmbox-ops/sysbox/releases/tag/v0.7.5">v0.7.5 release</a>. Verify checksums against <code>SHA256SUMS.txt</code> before installing.</p>
+      <p class="section-lead">All packages are attached to the <a href="https://github.com/binmbox-ops/sysbox/releases/tag/v0.7.6">v0.7.6 release</a>. Verify checksums against <code>SHA256SUMS.txt</code> before installing.</p>
 
       <article class="install-block" id="test-ubuntu">
         <h3>Ubuntu / Debian (deb)</h3>
-        <pre><code>wget https://github.com/binmbox-ops/sysbox/releases/download/v0.7.5/sysbox-ce_0.7.5.linux_amd64.deb
-sha256sum sysbox-ce_0.7.5.linux_amd64.deb   # compare with SHA256SUMS.txt
+        <pre><code>wget https://github.com/binmbox-ops/sysbox/releases/download/v0.7.6/sysbox-ce_0.7.6.linux_amd64.deb
+sha256sum sysbox-ce_0.7.6.linux_amd64.deb   # compare with SHA256SUMS.txt
 sudo apt-get install jq
-sudo apt-get install ./sysbox-ce_0.7.5.linux_amd64.deb
+sudo apt-get install ./sysbox-ce_0.7.6.linux_amd64.deb
 systemctl status sysbox -n20
 
 # smoke test (needs a systemd-based image; plain ubuntu:24.04 has no systemd as PID 1)
@@ -151,9 +152,9 @@ docker run --runtime=sysbox-runc --rm -it nestybox/ubuntu-noble-systemd
 
       <article class="install-block" id="test-alpine">
         <h3>Alpine Linux 3.25 (apk)</h3>
-        <pre><code>wget https://github.com/binmbox-ops/sysbox/releases/download/v0.7.5/sysbox-0.7.5-r0.apk
-sha256sum sysbox-0.7.5-r0.apk   # compare with SHA256SUMS.txt
-apk add --allow-untrusted ./sysbox-0.7.5-r0.apk
+        <pre><code>wget https://github.com/binmbox-ops/sysbox/releases/download/v0.7.6/sysbox-0.7.6-r0.apk
+sha256sum sysbox-0.7.6-r0.apk   # compare with SHA256SUMS.txt
+apk add --allow-untrusted ./sysbox-0.7.6-r0.apk
 rc-update add sysbox default
 rc-service sysbox start
 
@@ -172,14 +173,14 @@ rc-service docker restart
 docker info | grep -A2 Runtimes
 docker run --runtime=sysbox-runc --rm alpine:latest echo OK</code></pre>
         <p class="fine-print">On kernels without legacy ip_tables (nftables-only, e.g. <code>linux-virt</code>), run the inner Docker with the iptables-nft backend.</p>
-        <p class="fine-print">On fresh Alpine VMs the fuse module may not be loaded and <code>sysbox-fs</code> won't start; if containers can't be created: <code>modprobe fuse &amp;&amp; echo fuse &gt; /etc/modules</code> (manual workaround until the next package fix).</p>
+        <p class="fine-print">The package loads the <code>tun</code>, <code>configfs</code> and <code>fuse</code> kernel modules for you (<code>/etc/modules-load.d/sysbox.conf</code> + post-install hook), including on Alpine <code>linux-virt</code> where <code>/dev/fuse</code> does not appear on its own.</p>
       </article>
 
       <article class="install-block" id="test-flatcar">
         <h3>Flatcar Container Linux (sysext)</h3>
         <pre><code># copy the image to the extensions directory, then reboot
 # (standard Flatcar sysext mechanism; this fork's documented path is Ignition/terraform)
-sudo cp sysbox-0.7.5-sysext.raw /etc/extensions/sysbox.raw
+sudo cp sysbox-0.7.6-sysext.raw /etc/extensions/sysbox.raw
 sudo reboot
 
 # after reboot the sysbox units are active; register the runtime with Docker
@@ -207,7 +208,13 @@ sudo install -m 0755 sysbox-runc sysbox-mgr sysbox-fs recvtty /usr/bin/</code></
 
       <article class="install-block" id="test-k8s">
         <h3>Kubernetes (RKE2 / k3s)</h3>
-        <p>Use the <code>sysbox-deploy-k8s</code> daemonset (<a href="https://github.com/binmbox-ops/sysbox/blob/release-0.7.5/docs/user-guide/install-k8s.md">docs</a>). In v0.7.5 the installer registers <code>sysbox-runc</code> in containerd config <strong>v3</strong> and waits for the kubelet runtime handler. Template persistence on RKE2/k3s: <code>config.toml.tmpl</code>; on k3s v1.37 (<code>config-v3.toml.tmpl</code>) persistence does not work yet — fix in progress.</p>
+        <p>Use the <code>sysbox-deploy-k8s</code> daemonset (<a href="https://github.com/binmbox-ops/sysbox/blob/release-0.7.6/docs/user-guide/install-k8s.md">docs</a>). Since v0.7.6 it runs from the project's own image <code>ghcr.io/binmbox-ops/sysbox-deploy-k8s</code> (tags <code>v0.7.6-0</code> / <code>latest</code>; SBOM + provenance attestation, Trivy-scanned); the manifests (<a href="https://github.com/binmbox-ops/sysbox/tree/release-0.7.6/sysbox-k8s-manifests">github.com/binmbox-ops/sysbox/tree/release-0.7.6/sysbox-k8s-manifests</a>) pin this image.</p>
+        <p>Requirements and notes:</p>
+        <ul>
+          <li>Supported Kubernetes versions: v1.32–v1.37.</li>
+          <li>Pods using <code>sysbox-runc</code> need a pod-level user namespace: set <code>hostUsers: false</code> (Kubernetes v1.30+, containerd v2.0.5+). On clusters where the installer falls back to CRI-O, use the <code>io.kubernetes.cri-o.userns-mode: "auto:size=65536"</code> annotation instead. Without a pod-level user namespace, containerd v2.x injects unprivileged-ports/ICMP sysctls and the sandbox fails with EPERM — see the troubleshooting section in the docs.</li>
+          <li>On k3s v1.37 / RKE2 1.33+ the runtime registration persists across containerd restarts when the config template (<code>config-v3.toml.tmpl</code> on those hosts) is present; where containerd is managed by the k3s/rke2 service, restart it manually after the install (the installer doesn't restart it to avoid taking down the daemonset).</li>
+        </ul>
       </article>
 
       <article class="install-block" id="test-talos">
@@ -226,7 +233,7 @@ sudo install -m 0755 sysbox-runc sysbox-mgr sysbox-fs recvtty /usr/bin/</code></
       <a href="https://github.com/binmbox-ops/sysbox">GitHub repository</a> ·
       <a href="https://github.com/binmbox-ops/sysbox/releases">Releases</a> ·
       <a href="https://github.com/nestybox/sysbox">Upstream (nestybox/sysbox)</a> ·
-      <a href="https://github.com/binmbox-ops/sysbox/blob/release-0.7.5/docs/user-guide/install-k8s.md">sysbox-deploy-k8s docs</a>
+      <a href="https://github.com/binmbox-ops/sysbox/blob/release-0.7.6/docs/user-guide/install-k8s.md">sysbox-deploy-k8s docs</a>
     </p>
     <p class="trademark">Sysbox is a trademark of its respective owners; this is an independent community fork.</p>
   </div>
